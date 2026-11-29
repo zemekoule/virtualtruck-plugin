@@ -2,6 +2,10 @@
 
 Verze se při startu hry zapisuje do `game.log.txt` (`virtualtruck 2.0.0: writing to …`, do verze 1.9.0 `drivelog …`) a do `data/events.jsonl` (řádek `start`).
 
+## 3.1.0 – 2026-11-29
+
+- SCS SDK 1.17 (hlavičky v `scs_sdk_1_17/`). Autobusovou zakázku ukončí i `bus_job.cancelled`: událost se zapíše se zakázkou (pole `bus_job` / `bus_job_id`, pokuta v `cancel.penalty`) a zakázka zmizí z `bus_job.state`.
+
 ## 3.0.0 – 2026-11-17
 
 - Data zapisuje do `~/Library/Application Support/virtualtruck/data/<hra>/` (dřív `data/` vedle repa, cesta vložená při překladu). Před instalací je potřeba dosavadní `data/` přesunout, viz README.

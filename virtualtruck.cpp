@@ -23,7 +23,7 @@
 
 #define UNUSED(x)
 
-static const char *const VIRTUALTRUCK_VERSION = "3.0.0";
+static const char *const VIRTUALTRUCK_VERSION = "3.1.0";
 static const time_t TRACE_INTERVAL_S = 5;
 
 static std::string data_dir;
@@ -51,8 +51,7 @@ struct job_state_t
 static job_state_t job_states[] = {
 	{SCS_TELEMETRY_CONFIG_job, SCS_TELEMETRY_GAMEPLAY_EVENT_job_delivered, SCS_TELEMETRY_GAMEPLAY_EVENT_job_cancelled, "", false, "", "", {}},
 	{SCS_TELEMETRY_CONFIG_car_job, SCS_TELEMETRY_GAMEPLAY_EVENT_car_job_delivered, SCS_TELEMETRY_GAMEPLAY_EVENT_car_job_cancelled, "", false, "", "", {}},
-	// SDK 1.16 does not document bus job events; "bus_job.completed" seen in ETS2 1.62, the cancel event is unknown yet.
-	{SCS_TELEMETRY_CONFIG_bus_job, "bus_job.completed", "", "", false, "", "", {}},
+	{SCS_TELEMETRY_CONFIG_bus_job, SCS_TELEMETRY_GAMEPLAY_EVENT_bus_job_completed, SCS_TELEMETRY_GAMEPLAY_EVENT_bus_job_cancelled, "", false, "", "", {}},
 };
 static const size_t JOB_STATE_COUNT = sizeof(job_states) / sizeof(job_states[0]);
 

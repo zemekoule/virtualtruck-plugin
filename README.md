@@ -36,16 +36,12 @@ Výsledkem je `virtualtruck.so` (x86_64 – hra na Macu běží přes Rosettu), 
 2. ```sh
    make install
    ```
-   Zkopíruje `virtualtruck.so` do `American Truck Simulator.app/Contents/MacOS/plugins/` ve Steam instalaci.
+   Přeloží plugin, je-li potřeba, a zkopíruje `virtualtruck.so` do `Contents/MacOS/plugins/` v balíku `.app` ATS i ETS2 ve Steam instalaci. Hru, která není nainstalovaná, přeskočí.
 
    Pokud skončí `Operation not permitted`: macOS (Správa aplikací) nedovolí terminálu zapisovat do balíku `.app`. Buď terminálu povol *Nastavení systému → Soukromí a zabezpečení → Správa aplikací*, nebo `virtualtruck.so` přetáhni s ⌥ ve Finderu:
    ```sh
    open . ~/Library/Application\ Support/Steam/steamapps/common/American\ Truck\ Simulator/American\ Truck\ Simulator.app/Contents/MacOS/plugins
-   ```
-
-   ETS2: `make install` umí jen ATS, do ETS2 přetáhni `virtualtruck.so` s ⌥ ve Finderu:
-   ```sh
-   open . ~/Library/Application\ Support/Steam/steamapps/common/Euro\ Truck\ Simulator\ 2/Euro\ Truck\ Simulator\ 2.app/Contents/MacOS/plugins
+   open ~/Library/Application\ Support/Steam/steamapps/common/Euro\ Truck\ Simulator\ 2/Euro\ Truck\ Simulator\ 2.app/Contents/MacOS/plugins
    ```
 3. Pokud je v adresáři `plugins` ještě `drivelog.so` (verze do 1.9.0), smaž ho.
 4. Spusť hru. Pokud hra upozorní na SDK pluginy, potvrď.
@@ -68,4 +64,4 @@ Ukonči hru, pak `make install` (přeloží a přepíše). Za běhu hry jde plug
 
 ## Licence
 
-MIT, viz `LICENSE`. `scs_sdk_1_16/` je SCS Telemetry SDK 1.16 s vlastní licencí v `scs_sdk_1_16/sdk_license.txt`.
+MIT, viz `LICENSE`. `scs_sdk_1_17/` je SCS Telemetry SDK 1.17 s vlastní licencí v `scs_sdk_1_17/sdk_license.txt`.
