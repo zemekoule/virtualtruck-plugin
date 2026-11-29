@@ -1,4 +1,4 @@
-SDK_INCLUDE=scs_sdk_1_16/include
+SDK_INCLUDE=scs_sdk_1_17/include
 PLUGINS_DIR=$(HOME)/Library/Application Support/Steam/steamapps/common/American Truck Simulator/American Truck Simulator.app/Contents/MacOS/plugins
 
 # The game binary is x86_64 only (runs under Rosetta on Apple Silicon).

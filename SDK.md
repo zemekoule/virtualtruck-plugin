@@ -1,6 +1,6 @@
-# Data ze SDK telemetrie (SCS SDK 1.16)
+# Data ze SDK telemetrie (SCS SDK 1.17)
 
-Přehled, co SDK nabízí a co z toho plugin používá. Seznam vychází z hlaviček v `scs_sdk_1_16/include/common/`.
+Přehled, co SDK nabízí a co z toho plugin používá. Seznam vychází z hlaviček v `scs_sdk_1_17/include/common/`.
 
 ## Používáme
 
@@ -19,6 +19,7 @@ Přehled, co SDK nabízí a co z toho plugin používá. Seznam vychází z hlav
 | kanály `job.cargo.damage`, `truck.wear.*`, `trailer.wear.*` (jen první návěs) | 1.5.0 |
 | `game_id` z inicializace (složka dat podle hry) | 1.6.0 |
 | konfigurace `bus_job` (celá) | 1.7.0 |
+| událost `bus_job.cancelled` | 3.1.0 |
 | konfigurace `truck`: `fuel.capacity` | 1.8.0 |
 | kanál `truck.fuel.consumption.average` | 1.9.0 |
 | konfigurace `truck`: `license.plate`, `license.plate.country` | 1.9.0 |
@@ -31,11 +32,12 @@ Postupně podle potřeby; přidané řádky přesunout do tabulky výše.
 |---|---|---|
 | Navigace | `truck.navigation.distance`, `truck.navigation.time` | zbývající vzdálenost a čas, plán vs. skutečnost |
 | AdBlue | `truck.adblue`, `truck.adblue.consumption.average` | spotřeba AdBlue |
+| Autobusy | `bus_job.average_satisfaction` (SDK 1.17) | graf u zakázky, jak a kdy se měnila spokojenost cestujících (domluveno 2026-11-29, přidat později) |
 
 ## Jiné typy zakázek
 
 - `car_job` (konfigurace + `car_job.delivered/cancelled`): osobní doprava (ATS, Ford DLC / Road Trip). Ověřeno 2026-10-24: hra posílá konfiguraci `truck` i pro auto a stopa se zapisuje; `car_job.delivered` nese `revenue`, `distance.km`, `vehicle.damage`, `cargo.damage`, `delivery.time` (absolutní herní čas, ne doba trvání), bez XP. Hodnocení kurýra a spokojenost zákazníka SDK neposílá – jsou jen v savu (`car_job_log_entry`).
-- `bus_job` (konfigurace + `bus_job.completed`): autobusy v ETS2 (DLC autobusů). SDK 1.16 atributy ani události nepopisuje (jen „documented after release of bus dlc“). Viděno 2026-11-12 na 1 zakázce (plugin 1.6.0, konfiguraci ještě nezapisoval): `bus_job.completed` nese `revenue`, `earned.xp`, `passenger.satisfaction` (0–1), `distance.km` (= tachometr ve stopě) a `delivery.time` (doba trvání v herních minutách). Hra hned před touto událostí pošle konfiguraci `truck` s kamionem hráče, takže pole `truck` u ní obsahuje kamion, ne autobus. U 2. zakázky (1.7.0) už pole `truck` obsahovalo autobus, proč se to lišilo, nevíme.
+- `bus_job` (konfigurace + `bus_job.completed`): autobusy v ETS2 (DLC autobusů). SDK 1.16 atributy ani události nepopisovalo (jen „documented after release of bus dlc“), SDK 1.17 je popisuje a přidává `bus_job.cancelled` (s `cancel.penalty`) a kanál `bus_job.average_satisfaction`; zrušení ve hře zatím neověřené. Viděno 2026-11-12 na 1 zakázce (plugin 1.6.0, konfiguraci ještě nezapisoval): `bus_job.completed` nese `revenue`, `earned.xp`, `passenger.satisfaction` (0–1), `distance.km` (= tachometr ve stopě) a `delivery.time` (doba trvání v herních minutách). Hra hned před touto událostí pošle konfiguraci `truck` s kamionem hráče, takže pole `truck` u ní obsahuje kamion, ne autobus. U 2. zakázky (1.7.0) už pole `truck` obsahovalo autobus, proč se to lišilo, nevíme.
   - Konfigurace `bus_job` (1.7.0, 1 linková zakázka Bratislava → Ostrava, `bus_job.market: "company_job"`): `bus.stages.count`, `bus.stages.current`, `income`, `planned_distance.km` a po úsecích (index = úsek) `source_stop.type/id/name`, `destination_stop.type/id/name` (`type` zatím jen `city`), `source_stop.departure_time.planned`, `destination_stop.arrival_time.planned` (absolutní herní čas), `source_stop.entering_passengers.planned`, `destination_stop.leaving_passengers.planned`. Při odjezdu a příjezdu hra konfiguraci pošle znovu s doplněným `source_stop.departure_time.actual` / `destination_stop.arrival_time.actual`.
   - `delivery.time` v `bus_job.completed` (186) = skutečný příjezd − skutečný odjezd, ne doba od převzetí (převzetí o 26 min dřív).
   - Zájezdová zakázka (1.7.1, 2026-11-12, Ostrava → Schönbrunn → Ostrava): `bus_job.market: "tourist_job"`, 2 úseky tam a zpět, památka má `type` `viewpoints`, na ní nikdo nevystupuje ani nenastupuje (0 / 0, plánovaní cestující jen na začátku a konci). `bus_job_id` drží celou zakázku.

@@ -68,4 +68,4 @@ Ukonči hru, pak `make install` (přeloží a přepíše). Za běhu hry jde plug
 
 ## Licence
 
-MIT, viz `LICENSE`. `scs_sdk_1_16/` je SCS Telemetry SDK 1.16 s vlastní licencí v `scs_sdk_1_16/sdk_license.txt`.
+MIT, viz `LICENSE`. `scs_sdk_1_17/` je SCS Telemetry SDK 1.17 s vlastní licencí v `scs_sdk_1_17/sdk_license.txt`.
