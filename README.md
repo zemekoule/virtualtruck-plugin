@@ -7,7 +7,7 @@ Zapisuje do `~/Library/Application Support/virtualtruck/data/<hra>/` (`ats`, `eu
 - `events.jsonl` – převzetí zakázky, doručení / zrušení, pokuty, mýto, trajekty, vlaky,
 - `trace.jsonl` – každých 5 s jízdy (mimo pauzu) pozice, rychlost, palivo, tachometr.
 
-Co plugin ze SDK čte, je v `SDK.md`, změny v `CHANGELOG.md`.
+Co plugin ze SDK čte, je v `SDK.md`, co hra a SDK ve skutečnosti posílají, v `docs/sdk-behaviour.md`, změny v `CHANGELOG.md`.
 
 ## Odesílání na server
 
