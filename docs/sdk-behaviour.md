@@ -1,6 +1,6 @@
 # Co hra a SDK posílají (ověřeno ve hře)
 
-Pozorování z dat pluginu v ATS a ETS2. Které kanály a události plugin čte, je v [`SDK.md`](../SDK.md); jak z nich server skládá zakázky, popisuje [telemetry-jobs.md v aplikaci](https://github.com/zemekoule/virtualtruck-app/blob/main/docs/telemetry-jobs.md).
+Pozorování z dat pluginu v ATS a ETS2. Které kanály a události plugin čte a co víme o osobní dopravě a autobusech, je v [`SDK.md`](../SDK.md).
 
 ## Zakázky
 
@@ -8,9 +8,11 @@ Pozorování z dat pluginu v ATS a ETS2. Které kanály a události plugin čte,
 - **`delivery.time`:**
   - v konfiguraci zakázky = absolutní herní čas termínu (minuty),
   - v `job.delivered` = doba od převzetí do doručení v minutách: u WoT reálných, u ostatních herních (12 z 12 zakázek ATS i ETS2). U pozastavené WoT zakázky včetně doby pozastavení.
-- **Zrušení:** `job.cancelled` chodí jen u interních zakázek (s `cancel.penalty`), u WoT ne – zrušení WoT zakázky vypadá v telemetrii stejně jako pozastavení. U autobusů hlásí zrušení `bus_job.cancelled` (SDK 1.17, plugin od 3.1.0, ověřeno na 1 zakázce) s `cancel.penalty`.
-- **Pozastavená a obnovená externí zakázka** dostala v pluginu 1.5.0 nový identifikátor; plugin od 1.6.0 přiděluje původní (viz `CHANGELOG.md`).
+- **Zrušení:** `job.cancelled` chodí jen u interních zakázek (s `cancel.penalty`), u WoT ne – zrušení WoT zakázky vypadá v telemetrii stejně jako pozastavení.
 - **`auto.load.used`:** u zakázek s návěsem firmy (`external_contracts`, `freight_market`, `quick_job`) vždy `true` (návěs se jen připojuje, 7 zakázek ATS i ETS2), u vlastního návěsu (`external_market`, `cargo_market`) znamená přeskočenou nakládku.
+- **`distance.km`** v `job.delivered` zahrnuje i cestu k návěsu (WoT San Diego → Price: ~11 km k návěsu, tachometr od převzetí 750 mil, `distance.km` 751 mil); z rozdílu tachometr − `distance.km` se tedy cesta k návěsu nepozná, proto plugin čte `trailer.connected`.
+- **Nadrozměrné zakázky** nemají v konfiguraci atributy firem.
+- **Opravy** SDK neposílá, náklady na ně z telemetrie nezjistíme.
 - **Pozdní doručení:** žádná událost při překročení termínu, `job.delivered` bez příznaku zpoždění, jen nižší `revenue` než `income` z konfigurace.
 - **Po restartu hry** uprostřed zakázky hra po načtení profilu pošle konfiguraci rozjeté zakázky znovu.
 
@@ -31,7 +33,6 @@ Pozorování z dat pluginu v ATS a ETS2. Které kanály a události plugin čte,
 - **Rychlostní limit:** hodnota 0 i za jízdy, ojediněle −1 m/s. Co 0 znamená ve hře, nevíme.
 - **Načtení savu** uprostřed jízdy: hra nepošle znovu konfiguraci ani žádnou událost, jen herní čas, tachometr, palivo a pozice skočí zpátky na stav savu.
 - **Města:** `city_name` je z definice (ruská města azbukou, např. `Калининград`), hra ukazuje přeložený `city_name_localized`.
-- **Osobní doprava** (`car_job`) je jen v ATS.
 - **Neověřeno:** mýto, vlaky.
 
 ## Únava a přestávky
