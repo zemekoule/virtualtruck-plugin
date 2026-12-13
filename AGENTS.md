@@ -57,8 +57,10 @@ kontrolu API, uložené historie a zobrazení na webu.
 | Události | `telemetry_configuration`, `telemetry_gameplay_event` |
 | Síť a obnova | `http_request`, `find_last_line`, `upload_file`, `upload_loop` |
 
-`frame_end` zapisuje `trace.jsonl` nejdříve po pěti reálných sekundách
-při dostupné poloze a mimo pauzu. Čte polohu x/y/z, rychlost, limit, palivo,
+`telemetry_frame_end` zapisuje body do `trace.jsonl` jen mimo pauzu a při
+dostupné poloze. První bod může zapsat hned, protože `last_trace` začíná
+na nule. U dalších bodů musí být rozdíl časů podle `time(NULL)` alespoň
+pět sekund. Čte polohu x/y/z, rychlost, limit, palivo,
 průměrnou spotřebu, tachometr, odpočinek, povinnou přestávku, připojení návěsu,
 poškození nákladu a opotřebení vozu a prvního návěsu. Nezaměňuj null, nulu
 a zápornou hodnotu. Neúspěšná registrace událostí přeruší start, úspěch
