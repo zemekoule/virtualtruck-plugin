@@ -1,5 +1,3 @@
-<!-- AGENTS-GENERATED-START -->
-
 # VirtualTruck Plugin
 
 Plugin pro macOS zaznamenává jízdy v Euro Truck Simulator 2 a American Truck
@@ -19,7 +17,7 @@ kontrolu API, uložené historie a zobrazení na webu.
 - Vlastní implementace je v [virtualtruck.cpp](virtualtruck.cpp).
   Zachovej styl okolních callbacků, typy SCS a oddělení zápisu od síťového vlákna.
   `scs_sdk_1_17/` obsahuje cizí SDK s [vlastní licencí](scs_sdk_1_17/sdk_license.txt).
-  Negeneruj tam instrukce. Rozliš verzi balíku SDK 1.17 a verzi telemetrického
+  SDK neupravuj. Rozliš verzi balíku SDK 1.17 a verzi telemetrického
   API `SCS_TELEMETRY_VERSION_1_01`, kterou přijímá `scs_telemetry_init`.
 - Před přidáním dat porovnej [přehled SDK](SDK.md), příslušnou hlavičku
   v `scs_sdk_1_17/include/common/` a skutečnou registraci. [Pozorování](docs/sdk-behaviour.md)
@@ -40,7 +38,7 @@ kontrolu API, uložené historie a zobrazení na webu.
   a před prvním údajem může být null. Neodvozuj den v týdnu ani pásmo z odhadu.
 - Hru přebírej při inicializaci. Zachovej dělení `data/{game_id}/` pro soubory
   i rozjeté zakázky a stejnou hru v URL. Samotné ID zakázky hru neurčuje.
-  Stav je oddělen podle hry, samostatné dělení podle profilu není doloženo.
+  Stav se dělí podle hry a typu zakázky. Profily téže hry ho sdílejí.
 - Dostupnost zvláštních kanálů ověř pro příslušnou hru. Společný callback
   neznamená, že obě hry posílají stejné konfigurace nebo události.
   Nevyplňuj chybějící údaje domněnkami.
@@ -57,120 +55,65 @@ kontrolu API, uložené historie a zobrazení na webu.
 | Události | `telemetry_configuration`, `telemetry_gameplay_event` |
 | Síť a obnova | `http_request`, `find_last_line`, `upload_file`, `upload_loop` |
 
-`telemetry_frame_end` zapisuje body do `trace.jsonl` jen mimo pauzu a při
-dostupné poloze. První bod může zapsat hned, protože `last_trace` začíná
-na nule. U dalších bodů musí být rozdíl časů podle `time(NULL)` alespoň
-pět sekund. Čte polohu x/y/z, rychlost, limit, palivo,
-průměrnou spotřebu, tachometr, odpočinek, povinnou přestávku, připojení návěsu,
-poškození nákladu a opotřebení vozu a prvního návěsu. Nezaměňuj null, nulu
-a zápornou hodnotu. Neúspěšná registrace událostí přeruší start, úspěch
-jednotlivých registrací kanálů současný kód nekontroluje.
+V `telemetry_frame_end` rozliš první bod při dostupné poloze mimo pauzu
+od dalších bodů, pro které platí `TRACE_INTERVAL_S`. U kanálů ověř registraci
+v `scs_telemetry_init` a rozlišuj null, nulu a zápornou hodnotu.
 
 `events.jsonl` obsahuje start s verzí, konfigurace a gameplay události.
 U vozu a návěsů se zapisují vybrané atributy. Indexy atributů zůstanou
 v názvech, například `source_stop.id[0]`. Zachovej korektní escapování,
 zápis neplatných čísel jako null a dokončení každého řádku znakem nového řádku.
 
-- `job` a `car_job` uzavírá `.delivered` nebo `.cancelled`. Autobus uzavírá
-  `bus_job.completed` nebo od verze 3.1.0 také `bus_job.cancelled`.
-  Před odstraněním stavu připoj k události příslušnou konfiguraci a ID.
-  Zpracuj i další gameplay události včetně pokut a dopravy. Dostupnost
-  mýta a vlaku ve hře je v pozorováních dosud neověřená.
-- `job.state`, `car_job.state` a `bus_job.state` uchovávají otevřené identity.
-  Při obnovení zachovej ID. Nové ID vychází z reálného času v sekundách.
-  Ověř opakovanou konfiguraci, restart, pozastavení WoT a možné shody ID.
-  Z identity vynechávej `cargo.loaded`, `bus.stages.current` a skutečné
-  časy odjezdu a příjezdu, které se během zakázky mění.
-- Rozliš termín v konfiguraci a `delivery.time` při ukončení.
-  Podle pozorování jde u běžné nákladní zakázky o herní trvání, u WoT
-  o reálné minuty, u auta o absolutní herní čas a u autobusu o dobu mezi
-  skutečným odjezdem a příjezdem. WoT zrušení nemusí poslat událost.
-- Výsledná `passenger.satisfaction` je atribut dokončené autobusové zakázky.
-  SDK 1.17 nabízí i `bus_job.average_satisfaction`, verze 3.1.0 jej neodebírá.
-  Hodnocení kurýra ATS pochází ze savu. Nepřidávej jej odhadem do telemetrie.
+- Při změně identity zachovej ID po obnovení zakázky. Ověř `job_states`,
+  `JOB_IDENTITY_EXCLUDED` a návaznost konfigurace na koncovou událost.
+- Význam `delivery.time`, zrušení WoT a chování mýta či vlaku ověř
+  v [pozorováních ze hry](docs/sdk-behaviour.md). Dostupnost hodnocení
+  a spokojenosti ověř podle [SDK](SDK.md) a registrace ve `virtualtruck.cpp`.
+  Chybějící údaje do telemetrie nedopočítávej odhadem.
 
 ## Odesílání a výpadky
 
-Od 3.0.0 jsou data v uživatelském Application Support pod `virtualtruck/`.
-Bez konfigurace se pouze zapisuje lokálně. Do repozitáře ani výstupů
-nevkládej skutečný `config`, přístupové údaje, logy nebo záznamy jízd.
-Do 1.9.0 se plugin jmenoval `drivelog`. Při změně umístění chraň návaznost
-řádků i rozjetých zakázek. Nepřesouvej uživatelská data bez pokynu.
+Skutečnou historii JSONL a soubory `*.state` ručně neupravuj, nezkracuj
+ani nemaž. Do Gitu ani výstupů nevkládej skutečný `config`, přístupové údaje,
+logy nebo záznamy jízd. Při změně umístění chraň návaznost řádků a stav zakázek.
 
-1. Síť drž mimo callbacky hry. Vlákno s libcurl po cyklu čeká přibližně
-   deset sekund. GET na `/api/ingest/{game}/{file}` vrací `last_seq`.
-   `file` je `events` nebo `trace` bez přípony. Používej token pro ingest.
-2. POST nese `seq` prvního řádku od jedničky a `lines` s nejvýše 1 000
-   dokončenými řádky. Po obnovení se poslední známý řádek může odeslat znovu.
-   Server očekává shodný překryv. Historii souborů neupravuj ani nezkracuj.
-3. Nejdříve události, potom stopa do hranice velikosti zjištěné před odesláním.
-   Když se přenos událostí zastaví, zablokuje i odesílání stopy.
-   Při nedostupnosti a 5xx ponech data ve frontě. V `upload.log` hledej
-   první ze série chyb, obnovení přenosu, jeho zastavení i opakované
-   odesílání po 409 s nižším stavem serveru.
-4. Při 409 s nižším stavem serveru se může odesílání vrátit zpět. Jiné
-   odmítnutí nebo kratší lokální soubor zastaví přenos souboru do dalšího
-   startu. Neobcházej konflikt vymazáním dat.
-5. Při ukončení zastav a připoj vlákno, uvolni síťové prostředky a uzavři
-   soubory. Nelze spoléhat na odeslání poslední dávky před ukončením hry.
+- Síť drž mimo callbacky hry. Používej jen token pro ingest.
+  Pro `events` a `trace` ověř v `upload_file`
+  pořadí podle hry a souboru. `seq` je číslo prvního řádku dávky v souboru,
+  řádky se číslují od 1. Dávka obsahuje nejvýše 1 000 úplných řádků.
+- Po GET i po 409 s nižším stavem serveru ověř `find_last_line`.
+  Pro `last_seq > 0` začíná další dávka znovu řádkem `last_seq` kvůli
+  kontrole shody. Pro nulu začni řádkem 1. Kratší místní soubor nebo
+  neřešitelný konflikt zastaví přenos souboru do dalšího startu.
+- Zachovej přednost událostí před stopou. Zastavení přenosu událostí
+  blokuje i stopu. Při výpadku či 5xx ponech data ve frontě.
+  V `upload.log` hledej první chybu, obnovení, opakování i zastavení.
+- Při ukončení připoj síťové vlákno a uzavři soubory. Na odeslání poslední
+  dávky před ukončením hry nelze spoléhat.
 
 ## Ověření a verze
 
-- Vlastní automatický testovací cíl v Makefile není. Po změně kódu ověř
-  překlad a podle dostupného prostředí syntetické řádky pro obě hry, chybějící
-  hodnoty, pozdní příchod stopy, opakování, 409, výpadek a ukončení.
-  Na straně aplikace zkontroluj `IngestTest`, `JobComputationTest`, typy
-  webu a čtení staré historie. Neprovedené herní testy výslovně uveď.
+- Překlad ověř pomocí `make`. Pro spouštění mimo hru vždy nastav `HOME`
+  na nový prázdný dočasný adresář. Plugin z něj odvozuje cestu k frontě
+  i konfiguraci odesílání. Chování ve hře ověřuje uživatel.
+  Uveď, které testy neproběhly.
+- Při změně formátu uveď, co ověřit v aplikaci pro ETS2 a ATS
+  (příjem, výpočet zakázek, web a čtení staré historie).
 - U povolené kontroly jízdy porovnej `game.log.txt` odpovídající hry
   (verze, stav odesílání, `virtualtruck`, `sdk` a chyby z doby jízdy)
   s průběhem přenosu. Ověření v jedné hře nezobecňuj na druhou.
-- Každá změna pluginu vyžaduje zvýšit `VIRTUALTRUCK_VERSION` a doplnit
-  `CHANGELOG.md`. Nově využitá data SDK přesuň v `SDK.md` do „Používáme“.
-  U samotných instrukcí bez změny pluginu ponech verzi podle schváleného rozsahu.
-
-## Postup při změně
-
-- Před významnou změnou navrhni plán. Zjisti, kdo data vytváří a kdo je čte.
-  Zachovej kompatibilitu se staršími daty, případné výjimky prober předem.
-- U společného kódu ověř ETS2 i ATS. U specializované funkce prověř i to,
-  co se stane při použití s druhou hrou. Neodvozuj podporu z názvu souboru.
-- Rozliš implementaci, pozorování ve hře a hypotézu. Ověřená pozorování
-  zaznamenej s hrou, verzí a rozsahem ověření do příslušné dokumentace.
-- Měň jen soubory úkolu. Bez výslovného zadání neupravuj další repozitáře.
-  Chybí-li související projekt, uveď, co v něm zbývá zkontrolovat.
-- Proveď relevantní kontroly a aktualizuj dotčenou dokumentaci. V závěru
-  odděl provedené testy od doporučených a shrň dopady na obě hry i další projekty.
+- Při změně `virtualtruck.cpp` zvyš `VIRTUALTRUCK_VERSION` a doplň
+  `CHANGELOG.md`. Čistě dokumentační změna verzi nemění.
+  Nově využitá data SDK přesuň v `SDK.md` do části „Používáme“.
 
 ## Git a pull requesty
 
-Tento postup platí i pro změny dokumentace.
-
-1. Před prvním zápisem ověř kořen a stav repozitáře, příslušnost souborů,
-   cílovou větev `main` a aktuální vzdálenou revizi. Zachovej cizí změny.
-   Vytvoř samostatnou pracovní větev z aktuálního `main` nebo ověř existující
-   větev téhož úkolu. Pokud to bezpečně nejde, v tomto repozitáři nezapisuj.
-2. Nikdy nezapisuj přímo do cílové větve. Chráněná `main` vyžaduje PR i pro
-   správce a při 0 požadovaných schváleních. Neobcházej ani nevypínej ochranu.
-   Přímý push do `main`, smazání `main`, force push a přepis historie jsou zakázané.
-3. Každý dotčený repozitář má vlastní větev, commity a PR. Po kontrolách
-   projdi rozdíl včetně nových souborů a přidej jmenovitě jen schválené cesty.
-   Vynech vnořené repozitáře, lokální data a tajné údaje. Ověř identitu autora.
-   Commity i název PR piš anglicky podle Conventional Commits.
-4. Nejdřív commit, potom samostatně kontrola změn a bezpečnosti. Před každým
-   PR použij `/code-review` a `/security-review`, jsou-li dostupné. Jinak proveď
-   obě kontroly ručně a uveď omezení. Ověř nálezy a ukaž je s opravami a návrhem PR.
-5. Ověř vzdálený repozitář. Push, otevření i aktualizaci PR proveď jen
-   s výslovným souhlasem uživatele pro danou akci, repozitář a větev.
-   Odešli jen pracovní větev. Pokud už pro úkol existuje PR do `main`,
-   aktualizuj ho. Jinak otevři nový PR do `main`. Při neúspěchu
-   zachovej práci a popiš přesný stav. Ověř obě větve, seznam souborů a kontroly.
-6. Tělo PR piš česky. Shrň účel, změny, provedené i vynechané kontroly,
-   dopady na ETS2, ATS a další projekty a případné pořadí souvisejících PR.
-   Do veřejných PR nevkládej soukromé odkazy ani interní údaje.
-7. Připrav předání pro nezávislý audit před sloučením. Nezapínej automatické
-   sloučení. Samotné schválení práce ani nulový počet recenzí neopravňují ke sloučení.
-   Teprve na výslovný pokyn ke konkrétnímu PR znovu ověř cíl a kontroly
-   a použij výhradně **Squash and merge**. GitHub po sloučení automaticky
-   smaže vzdálenou pracovní větev. Lokální větev bez pokynu nemaž.
-
-<!-- AGENTS-GENERATED-END -->
+- Ověř stav a aktuální `main`. Pracuj na samostatné větvi. Do chráněné
+  `main` patří změny včetně dokumentace jen přes PR, i pro správce.
+  Neobcházej ochranu, nepoužívej force push, nepřepisuj historii a nemaž `main`.
+- Commity a název PR piš anglicky podle Conventional Commits, tělo PR česky.
+  Zahrň jen soubory úkolu. Chraň místní data a soukromé údaje.
+- Push pracovní větve, otevření či aktualizaci PR, sloučení a vytvoření
+  značky proveď jen na výslovný pokyn pro danou akci a cíl. Nezapínej
+  automatické sloučení. Před sloučením ověř cíl a kontroly konkrétního PR.
+  Použij jen **Squash and merge**.
