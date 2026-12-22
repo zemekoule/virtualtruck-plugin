@@ -23,12 +23,14 @@
 
 #define UNUSED(x)
 
-static const char *const VIRTUALTRUCK_VERSION = "3.1.0";
+static const char *const VIRTUALTRUCK_VERSION = "3.2.0";
 static const time_t TRACE_INTERVAL_S = 5;
 
 static std::string data_dir;
 static FILE *events_file = NULL;
 static FILE *trace_file = NULL;
+static FILE *game_log = NULL;
+static time_t last_log_read = 0;
 static bool paused = true;
 static time_t last_trace = 0;
 
@@ -252,6 +254,32 @@ static void write_line(FILE *const file, const char *const type, const std::stri
 	fflush(file);
 }
 
+// The SDK does not send places of the tourist atlas, the game only writes them to its log.
+static void read_game_log(void)
+{
+	if (! game_log) {
+		return;
+	}
+	char *line = NULL;
+	size_t capacity = 0;
+	ssize_t length;
+	long start = ftell(game_log);
+	while ((length = getline(&line, &capacity, game_log)) > 0) {
+		if (line[length - 1] != '\n') {
+			fseek(game_log, start, SEEK_SET);
+			break;
+		}
+		start += length;
+		const char *const change = strstr(line, " : [cutscene_item] Changed state '");
+		char id[17];
+		if (change && sscanf(change, " : [cutscene_item] Changed state '%*[^']' -> 'visited' (0x%16[0-9A-Fa-f])", id) == 1) {
+			write_line(events_file, "atlas_visit", ",\"id\":\"" + std::string(id) + "\"");
+		}
+	}
+	free(line);
+	clearerr(game_log);
+}
+
 // Event handling.
 
 SCSAPI_VOID telemetry_pause(const scs_event_t event, const void *const UNUSED(event_info), const scs_context_t UNUSED(context))
@@ -262,6 +290,10 @@ SCSAPI_VOID telemetry_pause(const scs_event_t event, const void *const UNUSED(ev
 SCSAPI_VOID telemetry_frame_end(const scs_event_t UNUSED(event), const void *const UNUSED(event_info), const scs_context_t UNUSED(context))
 {
 	const time_t now = time(NULL);
+	if (now != last_log_read) {
+		last_log_read = now;
+		read_game_log();
+	}
 	if (paused || ! truck.placement_available || now - last_trace < TRACE_INTERVAL_S) {
 		return;
 	}
@@ -806,6 +838,10 @@ static void close_outputs(void)
 		fclose(trace_file);
 		trace_file = NULL;
 	}
+	if (game_log) {
+		fclose(game_log);
+		game_log = NULL;
+	}
 }
 
 SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_init_params_t *const params)
@@ -834,6 +870,17 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 		close_outputs();
 		version_params->common.log(SCS_LOG_TYPE_error, ("virtualtruck: unable to open output files in " + dir).c_str());
 		return SCS_RESULT_generic_error;
+	}
+
+	if (game_id == "ats") {
+		const std::string log_path = std::string(home) + "/Library/Application Support/American Truck Simulator/game.log.txt";
+		game_log = fopen(log_path.c_str(), "r");
+		if (game_log) {
+			fseek(game_log, 0, SEEK_END);
+		}
+		else {
+			version_params->common.log(SCS_LOG_TYPE_warning, ("virtualtruck: unable to read " + log_path + ", atlas visits will not be recorded").c_str());
+		}
 	}
 
 	const bool events_registered =
@@ -903,6 +950,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 
 SCSAPI_VOID scs_telemetry_shutdown(void)
 {
+	read_game_log();
 	if (uploader) {
 		stop_uploader();
 		curl_global_cleanup();

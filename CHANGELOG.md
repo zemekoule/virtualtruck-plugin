@@ -2,6 +2,10 @@
 
 Verze se při startu hry zapisuje do `game.log.txt` (`virtualtruck 2.0.0: writing to …`, do verze 1.9.0 `drivelog …`) a do `data/events.jsonl` (řádek `start`).
 
+## 3.2.0 – 2026-12-22
+
+- Objevená místa turistického atlasu v ATS: řádek `atlas_visit` v `events.jsonl` s číslem místa na mapě (`id`). SDK je neposílá, plugin je čte z `game.log.txt` hry, z logu nic jiného neukládá.
+
 ## 3.1.0 – 2026-11-29
 
 - SCS SDK 1.17 (hlavičky v `scs_sdk_1_17/`). Autobusovou zakázku ukončí i `bus_job.cancelled`: událost se zapíše se zakázkou (pole `bus_job` / `bus_job_id`, pokuta v `cancel.penalty`) a zakázka zmizí z `bus_job.state`.
