@@ -6,6 +6,7 @@
 #include <time.h>
 #include <sys/stat.h>
 #include <atomic>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -23,7 +24,7 @@
 
 #define UNUSED(x)
 
-static const char *const VIRTUALTRUCK_VERSION = "3.2.0";
+static const char *const VIRTUALTRUCK_VERSION = "3.3.0";
 static const time_t TRACE_INTERVAL_S = 5;
 
 static std::string data_dir;
@@ -31,6 +32,10 @@ static FILE *events_file = NULL;
 static FILE *trace_file = NULL;
 static FILE *game_log = NULL;
 static time_t last_log_read = 0;
+static std::string game_dir;
+static std::string album_path;
+static struct stat album_stat;
+static std::set<std::string> recorded_photos;
 static bool paused = true;
 static time_t last_trace = 0;
 
@@ -275,9 +280,83 @@ static void read_game_log(void)
 		if (change && sscanf(change, " : [cutscene_item] Changed state '%*[^']' -> 'visited' (0x%16[0-9A-Fa-f])", id) == 1) {
 			write_line(events_file, "atlas_visit", ",\"id\":\"" + std::string(id) + "\"");
 		}
+		const char *const save = strstr(line, " : Loading save. ");
+		const char *const profile = save ? strstr(save, "/home/") : NULL;
+		const char *const profile_end = profile ? strstr(profile, "/save/") : NULL;
+		if (profile_end) {
+			album_path = game_dir + std::string(profile + strlen("/home"), profile_end) + "/album/landmarks.sii";
+			memset(&album_stat, 0, sizeof(album_stat));
+		}
 	}
 	free(line);
 	clearerr(game_log);
+}
+
+static std::string photo_key(const char *const id, const char *const photo)
+{
+	return std::string(id) + " " + photo;
+}
+
+static void load_recorded_photos(void)
+{
+	recorded_photos.clear();
+	FILE *const file = fopen((data_dir + "/events.jsonl").c_str(), "r");
+	if (! file) {
+		return;
+	}
+	char *line = NULL;
+	size_t capacity = 0;
+	while (getline(&line, &capacity, file) > 0) {
+		const char *const event = strstr(line, "\"type\":\"atlas_photo\"");
+		char id[13];
+		char photo[41];
+		if (event && sscanf(event, "\"type\":\"atlas_photo\",\"id\":\"%12[0-9a-z_]\",\"photo\":\"%40[0-9a-z_.]\"", id, photo) == 2) {
+			recorded_photos.insert(photo_key(id, photo));
+		}
+	}
+	free(line);
+	fclose(file);
+}
+
+// The game does not log landmarks of the tourist atlas, it only adds their photos to the album of the profile.
+static void read_album(void)
+{
+	struct stat current;
+	if (album_path.empty() || stat(album_path.c_str(), &current) != 0) {
+		return;
+	}
+	if (current.st_size == album_stat.st_size && current.st_mtimespec.tv_sec == album_stat.st_mtimespec.tv_sec && current.st_mtimespec.tv_nsec == album_stat.st_mtimespec.tv_nsec) {
+		return;
+	}
+	FILE *const file = fopen(album_path.c_str(), "r");
+	if (! file) {
+		return;
+	}
+	album_stat = current;
+	char *line = NULL;
+	size_t capacity = 0;
+	char id[13] = "";
+	while (getline(&line, &capacity, file) > 0) {
+		char photo[41];
+		int end = 0;
+		if (sscanf(line, " landmark_id: %12[0-9a-z_]", id) == 1) {
+			continue;
+		}
+		if (sscanf(line, " screenshot_file: \"%40[0-9a-z_.]\"%n", photo, &end) != 1 || end == 0 || ! id[0]) {
+			continue;
+		}
+		// The name has the local time of the photo, the times of the files change when a profile is copied.
+		struct tm taken = {};
+		if (sscanf(photo, "ats_%4d%2d%2d_%2d%2d%2d_", &taken.tm_year, &taken.tm_mon, &taken.tm_mday, &taken.tm_hour, &taken.tm_min, &taken.tm_sec) == 6 && recorded_photos.insert(photo_key(id, photo)).second) {
+			taken.tm_year -= 1900;
+			taken.tm_mon -= 1;
+			taken.tm_isdst = -1;
+			write_line(events_file, "atlas_photo", ",\"id\":\"" + std::string(id) + "\",\"photo\":\"" + photo + "\",\"photo_wall\":" + std::to_string(mktime(&taken)));
+		}
+		id[0] = '\0';
+	}
+	free(line);
+	fclose(file);
 }
 
 // Event handling.
@@ -293,6 +372,7 @@ SCSAPI_VOID telemetry_frame_end(const scs_event_t UNUSED(event), const void *con
 	if (now != last_log_read) {
 		last_log_read = now;
 		read_game_log();
+		read_album();
 	}
 	if (paused || ! truck.placement_available || now - last_trace < TRACE_INTERVAL_S) {
 		return;
@@ -873,13 +953,16 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 	}
 
 	if (game_id == "ats") {
-		const std::string log_path = std::string(home) + "/Library/Application Support/American Truck Simulator/game.log.txt";
+		game_dir = std::string(home) + "/Library/Application Support/American Truck Simulator";
+		album_path.clear();
+		load_recorded_photos();
+		const std::string log_path = game_dir + "/game.log.txt";
 		game_log = fopen(log_path.c_str(), "r");
 		if (game_log) {
 			fseek(game_log, 0, SEEK_END);
 		}
 		else {
-			version_params->common.log(SCS_LOG_TYPE_warning, ("virtualtruck: unable to read " + log_path + ", atlas visits will not be recorded").c_str());
+			version_params->common.log(SCS_LOG_TYPE_warning, ("virtualtruck: unable to read " + log_path + ", atlas visits and photos will not be recorded").c_str());
 		}
 	}
 
@@ -951,6 +1034,7 @@ SCSAPI_RESULT scs_telemetry_init(const scs_u32_t version, const scs_telemetry_in
 SCSAPI_VOID scs_telemetry_shutdown(void)
 {
 	read_game_log();
+	read_album();
 	if (uploader) {
 		stop_uploader();
 		curl_global_cleanup();

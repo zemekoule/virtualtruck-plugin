@@ -2,6 +2,10 @@
 
 Verze se při startu hry zapisuje do `game.log.txt` (`virtualtruck 2.0.0: writing to …`, do verze 1.9.0 `drivelog …`) a do `data/events.jsonl` (řádek `start`).
 
+## 3.3.0 – 2026-12-22
+
+- Vyfocené památky turistického atlasu v ATS: řádek `atlas_photo` v `events.jsonl` s označením památky (`id`), názvem snímku (`photo`) a časem vyfocení (`photo_wall`). Plugin je čte z fotoalba načteného profilu, poprvé zapíše i všechny starší snímky.
+
 ## 3.2.0 – 2026-12-22
 
 - Objevená místa turistického atlasu v ATS: řádek `atlas_visit` v `events.jsonl` s číslem místa na mapě (`id`). SDK je neposílá, plugin je čte z `game.log.txt` hry, z logu nic jiného neukládá.
