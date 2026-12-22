@@ -24,6 +24,8 @@ Přehled, co SDK nabízí a co z toho plugin používá. Seznam vychází z hlav
 | kanál `truck.fuel.consumption.average` | 1.9.0 |
 | konfigurace `truck`: `license.plate`, `license.plate.country` | 1.9.0 |
 
+Mimo SDK plugin v ATS od 3.2.0 čte z `game.log.txt` objevená místa turistického atlasu, viz [`docs/sdk-behaviour.md`](docs/sdk-behaviour.md).
+
 ## Doporučeno k přidání
 
 Postupně podle potřeby; přidané řádky přesunout do tabulky výše.

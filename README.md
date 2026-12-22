@@ -38,11 +38,7 @@ Výsledkem je `virtualtruck.so` (x86_64 – hra na Macu běží přes Rosettu), 
    ```
    Přeloží plugin, je-li potřeba, a zkopíruje `virtualtruck.so` do `Contents/MacOS/plugins/` v balíku `.app` ATS i ETS2 ve Steam instalaci. Hru, která není nainstalovaná, přeskočí.
 
-   Pokud skončí `Operation not permitted`: macOS (Správa aplikací) nedovolí terminálu zapisovat do balíku `.app`. Buď terminálu povol *Nastavení systému → Soukromí a zabezpečení → Správa aplikací*, nebo `virtualtruck.so` přetáhni s ⌥ ve Finderu:
-   ```sh
-   open . ~/Library/Application\ Support/Steam/steamapps/common/American\ Truck\ Simulator/American\ Truck\ Simulator.app/Contents/MacOS/plugins
-   open ~/Library/Application\ Support/Steam/steamapps/common/Euro\ Truck\ Simulator\ 2/Euro\ Truck\ Simulator\ 2.app/Contents/MacOS/plugins
-   ```
+   Pokud skončí `Operation not permitted`, macOS nedovolil terminálu zapisovat do balíku `.app`. Příkaz pak sám otevře Finder s vybraným `virtualtruck.so` a složky `plugins` her: soubor zkopíruj (⌘C) a vlož do každé z nich (⌘V). Bez ručního kopírování to jde, jen když terminálu povolíš *Nastavení systému → Soukromí a zabezpečení → Správa aplikací*.
 3. Pokud je v adresáři `plugins` ještě `drivelog.so` (verze do 1.9.0), smaž ho.
 4. Spusť hru. Pokud hra upozorní na SDK pluginy, potvrď.
 5. Kontrola: vznikne `~/Library/Application Support/virtualtruck/data/<hra>/events.jsonl` a `trace.jsonl`. V `game.log.txt` hry je řádek `virtualtruck <verze>: writing to …` – verze musí odpovídat poslední v `CHANGELOG.md` – a `virtualtruck: uploading to …`, nebo `… not uploading`, když chybí konfigurace.

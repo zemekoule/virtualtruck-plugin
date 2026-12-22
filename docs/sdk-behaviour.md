@@ -35,6 +35,13 @@ Pozorování z dat pluginu v ATS a ETS2. Které kanály a události plugin čte 
 - **Města:** `city_name` je z definice (ruská města azbukou, např. `Калининград`), hra ukazuje přeložený `city_name_localized`.
 - **Neověřeno:** mýto, vlaky.
 
+## Turistický atlas (ATS)
+
+- **SDK** objevená místa neposílá. Hra je píše jen do `game.log.txt`: `[cutscene_item] Changed state 'discovered' -> 'visited' (0x66778FDAEE8B0000)`, v závorce je `uid` místa na mapě.
+- **`visited`** přijde ve chvíli, kdy k místu dojedeš (7 ze 7 míst 2026-12-22, auto 26–98 m od místa; tabule, zajímavá místa i vyhlídka). `discovered` znamená jen odkrytí místa informační tabulí, `completed` tabuli, u které jsou navštívená všechna její místa.
+- **Neověřeno:** co hra zapíše u tabule, ke které dojedeš až po všech jejích místech. Přechod rovnou na `completed` plugin nezapisuje, `completed` totiž přichází i na dálku (viděno 3,7 km od tabule).
+- **Zápis logu:** hra zapisuje každý řádek na disk hned, při startu log přepíše. Plugin čte log jen z výchozí složky hry, ne ze složky zadané volbou `-homedir`.
+
 ## Únava a přestávky
 
 - **Únava** (`rest_stop`) se odpočítává 1:1 s herním časem. Chodí i při vypnuté únavě: ve volné jízdě stojí na 719, u rychlé zakázky skočí při převzetí na 840 a zastaví se na 719.
