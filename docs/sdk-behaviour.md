@@ -39,7 +39,7 @@ Pozorování z dat pluginu v ATS a ETS2. Které kanály a události plugin čte 
 
 - **SDK** objevená místa neposílá. Hra je píše jen do `game.log.txt`: `[cutscene_item] Changed state 'discovered' -> 'visited' (0x66778FDAEE8B0000)`, v závorce je `uid` místa na mapě.
 - **`visited`** přijde ve chvíli, kdy k místu dojedeš (7 ze 7 míst 2026-12-22, auto 26–98 m od místa; tabule, zajímavá místa i vyhlídka). `discovered` znamená jen odkrytí místa informační tabulí, `completed` tabuli, u které jsou navštívená všechna její místa.
-- **Neověřeno:** co hra zapíše u tabule, ke které dojedeš až po všech jejích místech. Přechod rovnou na `completed` plugin nezapisuje, `completed` totiž přichází i na dálku (viděno 3,7 km od tabule).
+- **Neověřeno:** co hra zapíše u tabule, ke které dojedeš až po všech jejích místech. Místa tabule hra ukáže až po její aktivaci, při běžném hraní se to proto skoro nestane a zkoušku jsme vynechali (2026-12-27). Přechod rovnou na `completed` plugin nezapisuje, `completed` totiž přichází i na dálku (viděno 3,7 km od tabule).
 - **Zápis logu:** hra zapisuje každý řádek na disk hned, při startu log přepíše. Plugin čte log jen z výchozí složky hry, ne ze složky zadané volbou `-homedir`.
 - **Památky** (`landmarks`) se objevují vyfocením. Do logu je hra nepíše, přidá je jen do `album/landmarks.sii` ve složce profilu: `landmark_id` a `screenshot_file` (viděno 2026-12-22, zápis do sekundy po snímku). Soubor je textový i při binárních savech. Složku profilu plugin pozná z řádku logu `Loading save.`
 - **Čas snímku** je v jeho názvu (`ats_RRRRMMDD_HHMMSS_00.png`) v místním čase počítače. Časy souborů se při kopii profilu mění. Hodinu, která se na podzim opakuje, z názvu rozlišit nejde.
