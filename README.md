@@ -11,7 +11,7 @@ Co plugin ze SDK čte, je v `SDK.md`, co hra a SDK ve skutečnosti posílají, v
 
 ## Odesílání na server
 
-S konfigurací `~/Library/Application Support/virtualtruck/config` plugin za běhu hry posílá oba soubory na server aplikace [virtualtruck-app](https://github.com/zemekoule/virtualtruck-app):
+S konfigurací `~/Library/Application Support/virtualtruck/config` plugin za běhu hry posílá oba soubory na server webové aplikace VirtualTruck:
 
 ```
 url=http://localhost:8100

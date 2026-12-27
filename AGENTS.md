@@ -1,7 +1,7 @@
 # VirtualTruck Plugin
 
 Plugin pro macOS zaznamenává jízdy v Euro Truck Simulator 2 a American Truck
-Simulator. Volitelně je odesílá do [VirtualTruck App](https://github.com/zemekoule/virtualtruck-app).
+Simulator. Volitelně je odesílá do webové aplikace VirtualTruck (neveřejný repozitář).
 K práci na pluginu stačí tento repozitář. Při změně dat popiš také potřebnou
 kontrolu API, uložené historie a zobrazení na webu.
 
